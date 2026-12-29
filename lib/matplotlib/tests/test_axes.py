@@ -9598,6 +9598,20 @@ def test_bar_label_location_errorbars():
     assert labels[1].get_horizontalalignment() == 'center'
     assert labels[1].get_verticalalignment() == 'top'
 
+def test_bar_label_location_errorevery():
+    ax = plt.gca()
+
+    bars = ax.bar(
+        [0, 1, 2],
+        [10, 20, 30],
+        yerr=[1, 2, 3],
+        error_kw={"errorevery": 2},
+    )
+
+    labels = ax.bar_label(bars)
+
+    assert [label.xy[1] for label in labels] == [11, 20, 33]
+
 
 @pytest.mark.parametrize('fmt', [
     '%.2f', '{:.2f}', '{:.2f}'.format

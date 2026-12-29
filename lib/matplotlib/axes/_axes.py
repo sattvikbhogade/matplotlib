@@ -2869,6 +2869,30 @@ class Axes(_AxesBase):
             barlinecols = lines[2]  # 0: data_line, 1: caplines, 2: barlinecols
             barlinecol = barlinecols[0]  # the "LineCollection" of error bars
             errs = barlinecol.get_segments()
+
+            if len(errs) < len(bars):
+                aligned_errs = []
+
+                for bar in bars:
+                    if orientation == "vertical":
+                        center = bar.get_x() + bar.get_width() / 2
+                        axis = 0
+                    else:
+                        center = bar.get_y() + bar.get_height() / 2
+                        axis = 1
+
+                    matched_error = None
+
+                    for err in errs:
+                        if np.size(err) > 0 and np.isclose(
+                            err[0, axis], center
+                        ):
+                            matched_error = err
+                            break
+
+                    aligned_errs.append(matched_error)
+
+                errs = aligned_errs
         else:
             errs = []
 
