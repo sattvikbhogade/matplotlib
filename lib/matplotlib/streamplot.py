@@ -112,6 +112,8 @@ def streamplot(axes, x, y, u, v, density=1, linewidth=None, color=None,
         to the colormap, alpha, etc. for both lines and arrows, but these
         changes should be backward compatible.
     """
+    x, y = axes._process_unit_info([("x", x), ("y", y)])
+
     grid = Grid(x, y)
     mask = StreamMask(density)
     dmap = DomainMap(grid, mask)
@@ -196,7 +198,11 @@ def streamplot(axes, x, y, u, v, density=1, linewidth=None, color=None,
                 if t is not None:
                     trajectories.append(t)
     else:
-        sp2 = np.asanyarray(start_points, dtype=float).copy()
+        sp = np.asanyarray(start_points)
+        sp2 = np.column_stack([
+            axes.convert_xunits(sp[:, 0]),
+            axes.convert_yunits(sp[:, 1]),
+        ]).astype(float)
 
         # Check if start_points are outside the data boundaries
         for xs, ys in sp2:

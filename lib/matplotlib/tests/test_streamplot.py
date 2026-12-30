@@ -1,6 +1,10 @@
+import datetime
+
 import numpy as np
 from numpy.testing import assert_array_almost_equal
 import pytest
+
+import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 from matplotlib.testing.decorators import image_comparison
 import matplotlib.transforms as mtransforms
@@ -259,3 +263,73 @@ def test_streamplot_masked_values_match_nan():
     assert len(masked_segs) == len(nan_segs) > 0
     for a, b in zip(masked_segs, nan_segs):
         np.testing.assert_array_equal(a, b)
+
+
+@pytest.mark.parametrize(
+    "x_date, y_date, use_meshgrid",
+    [
+        (True, True, True),
+        (True, False, True),
+        (False, True, True),
+        (True, True, False),
+    ],
+    ids=["both", "x-only", "y-only", "1d"],
+)
+def test_streamplot_datetime(x_date, y_date, use_meshgrid):
+    fig, ax = plt.subplots()
+    dates = np.arange('2023-12-01', '2023-12-06',
+                      dtype='datetime64[D]')
+
+    x = dates if x_date else np.arange(5)
+    y = dates if y_date else np.arange(5)
+
+    if use_meshgrid:
+        x, y = np.meshgrid(x, y)
+
+    u = np.ones((5, 5))
+    v = np.ones((5, 5))
+
+    ax.streamplot(x, y, u, v)
+    fig.canvas.draw()
+
+    for axis, is_date in [(ax.xaxis, x_date), (ax.yaxis, y_date)]:
+        if is_date:
+            assert axis.get_converter() is not None
+            assert isinstance(axis.get_major_formatter(),
+                              mdates.AutoDateFormatter)
+        else:
+            assert axis.get_converter() is None
+
+
+def test_streamplot_datetime_python():
+    fig, ax = plt.subplots()
+    dates = [datetime.datetime(2023, 12, day) for day in range(1, 6)]
+    x, y = np.meshgrid(dates, dates)
+
+    ax.streamplot(x, y, np.ones(x.shape), np.ones(y.shape))
+    fig.canvas.draw()
+
+    assert ax.xaxis.get_converter() is not None
+    assert ax.yaxis.get_converter() is not None
+
+def test_streamplot_datetime_start_points():
+    fig, ax = plt.subplots()
+
+    dates = np.arange(
+        '2023-12-01', '2023-12-06',
+        dtype='datetime64[D]'
+    ).astype('datetime64[us]')
+
+    x, y = np.meshgrid(dates, dates)
+    u = np.ones(x.shape)
+    v = np.ones(y.shape)
+
+    start_points = np.array([[dates[2], dates[2]]])
+
+    result = ax.streamplot(
+        x, y, u, v,
+        start_points=start_points,
+    )
+
+    fig.canvas.draw()
+    assert len(result.lines.get_segments()) > 0
