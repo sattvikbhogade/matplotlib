@@ -2870,27 +2870,13 @@ class Axes(_AxesBase):
             barlinecol = barlinecols[0]  # the "LineCollection" of error bars
             errs = barlinecol.get_segments()
 
-            if len(errs) < len(bars):
-                aligned_errs = []
+            indices = getattr(errorbar, '_error_indices', None)
 
-                for bar in bars:
-                    if orientation == "vertical":
-                        center = bar.get_x() + bar.get_width() / 2
-                        axis = 0
-                    else:
-                        center = bar.get_y() + bar.get_height() / 2
-                        axis = 1
+            if indices is not None and len(indices) == len(errs):
+                aligned_errs = [None] * len(bars)
 
-                    matched_error = None
-
-                    for err in errs:
-                        if np.size(err) > 0 and np.isclose(
-                            err[0, axis], center
-                        ):
-                            matched_error = err
-                            break
-
-                    aligned_errs.append(matched_error)
+                for index, err in zip(indices, errs):
+                    aligned_errs[index] = err
 
                 errs = aligned_errs
         else:
@@ -4383,6 +4369,11 @@ or pandas.DataFrame
             (data_line, tuple(caplines), tuple(barcols)),
             has_xerr=(xerr is not None), has_yerr=(yerr is not None),
             label=label)
+
+        #Checks whether any data point was skipped. & Stores the original indices of the selected error bars.
+        if not everymask.all():    
+            errorbar_container._error_indices = np.flatnonzero(everymask)
+
         self.add_container(errorbar_container)
 
         return errorbar_container  # (l0, caplines, barcols)

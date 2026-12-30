@@ -9598,21 +9598,46 @@ def test_bar_label_location_errorbars():
     assert labels[1].get_horizontalalignment() == 'center'
     assert labels[1].get_verticalalignment() == 'top'
 
-def test_bar_label_location_errorevery():
+@pytest.mark.parametrize(
+    "positions, values, errors, errorevery, expected",
+    [
+        ([0, 1, 2], [10, 20, 30], [1, 2, 3], 2,
+         [11, 20, 33]),
+        ([0, 1, 2, 3], [10, 20, 30, 40], [1, 2, 3, 4], 3,
+         [11, 20, 30, 44]),
+        ([0, 1, 2, 3], [10, 20, 30, 40], [1, 2, 3, 4], (1, 2),
+         [10, 22, 30, 44]),
+        ([0, 1, 2], [-10, -20, -30], [1, 2, 3], 2,
+         [-11, -20, -33]),
+        ([0, 0, 2], [10, 20, 30], [1, 2, 3], 2,
+         [11, 20, 33]),
+        ([1.0, 1.000001, 2.0], [10, 20, 30], [1, 2, 3], 2,
+         [11, 20, 33]),
+    ],
+    ids=["basic", "every-three", "tuple", "negative",
+         "duplicate", "close"],
+)
+def test_bar_label_location_errorevery(
+        positions, values, errors, errorevery, expected):
     ax = plt.gca()
-
     bars = ax.bar(
-        [0, 1, 2],
-        [10, 20, 30],
-        yerr=[1, 2, 3],
+        positions, values, yerr=errors,
+        error_kw={"errorevery": errorevery},
+    )
+    labels = ax.bar_label(bars)
+    assert [label.xy[1] for label in labels] == expected
+
+
+def test_bar_label_location_errorevery_horizontal():
+    ax = plt.gca()
+    bars = ax.barh(
+        [0, 1, 2], [10, 20, 30], xerr=[1, 2, 3],
         error_kw={"errorevery": 2},
     )
-
     labels = ax.bar_label(bars)
+    assert [label.xy[0] for label in labels] == [11, 20, 33]
 
-    assert [label.xy[1] for label in labels] == [11, 20, 33]
-
-
+    
 @pytest.mark.parametrize('fmt', [
     '%.2f', '{:.2f}', '{:.2f}'.format
 ])
